@@ -16,7 +16,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     # dev -> main promotion PRs carry commits the dev push already tested.
-    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.base_ref != 'main'
+    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.base_ref != 'main' || github.event.pull_request.head.repo.full_name != github.repository
     steps:
       - uses: actions/checkout@v4
       # Just ruff, at the version uv.lock resolves. Linting doesn't need the dev deps.
@@ -30,7 +30,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     # dev -> main promotion PRs carry commits the dev push already tested.
-    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.base_ref != 'main'
+    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.base_ref != 'main' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
