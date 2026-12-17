@@ -5,22 +5,32 @@ on:
     branches: [main, dev]
   pull_request:
 
+# Cancel a PR's superseded runs. Push and other runs each get their own group, so none
+# is cancelled or replaced while pending (the promotion-PR skip relies on every dev push
+# getting a full run).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    # dev -> main promotion PRs carry commits the dev push already tested.
+    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.base_ref != 'main' || github.event.pull_request.head.repo.full_name != github.repository
     steps:
       - uses: actions/checkout@v4
-      - name: Install uv
-        uses: astral-sh/setup-uv@v6
-        with:
-          python-version: "3.12"
-      - name: Install dev dependencies
-        run: uv sync --extra dev
+      # Just ruff, at the version uv.lock resolves. Linting doesn't need the dev deps.
       - name: Ruff
-        run: uv run ruff check .
+        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
+        with:
+          version: "0.16.5"
+          args: check
+          src: .
 
   test:
     runs-on: ubuntu-latest
+    # dev -> main promotion PRs carry commits the dev push already tested.
+    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.base_ref != 'main' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +41,10 @@ jobs:
         uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python-version }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          # Restore everywhere, save only from the default branch, so PRs don't add their own copies.
+          save-cache: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
       - name: Install dependencies
         run: uv sync --extra analysis --extra dev
       - name: Pytest
