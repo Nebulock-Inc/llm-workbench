@@ -4,7 +4,7 @@
 [![Python Version](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/downloads/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/Nebulock-Inc/llm-workbench/blob/main/LICENSE)
 
-**[Quickstart](#quickstart-scaffold-a-starter-and-run-it)** • **[Install](#install--setup)** • **[Define a task](#defining-your-task)** • **[Run a comparison](#running-the-experiment)** • **[Analyze results](#result-analysis)** • **[Examples](examples/)**
+**[Quickstart](#quickstart-scaffold-a-starter-and-run-it)** • **[Install](#install--setup)** • **[Define a task](#defining-your-task)** • **[Run a comparison](#running-the-experiment)** • **[Analyze results](#result-analysis)** • **[Examples](https://github.com/Nebulock-Inc/llm-workbench/tree/main/examples/)**
 
 ## Introduction
 
@@ -45,7 +45,7 @@ Extras keep the base install light; add the ones you need:
 
 Combine them as needed, e.g. `uv add "llm-workbench[analysis,anthropic]"`.
 
-Using conda instead of uv? It works, with a few project-specific caveats — see [Installing with conda](docs/installing-with-conda.md).
+Using conda instead of uv? It works, with a few project-specific caveats — see [Installing with conda](https://github.com/Nebulock-Inc/llm-workbench/blob/main/docs/installing-with-conda.md).
 
 Everything is driven by one CLI, `llm-workbench` (verify the install):
 
@@ -55,7 +55,7 @@ llm-workbench --help
 
 The workflow follows the sections below: **define your task → create evals → run a small pilot → size the study with power analysis → build the full test set → run the comparison → analyze the results.**
 
-![Architecture overview: the llm-workbench experiment pipeline, from task definition through evals, pilot, power analysis, running the comparison, and result analysis](docs/visuals/architecture-overview.png)
+![Architecture overview: the llm-workbench experiment pipeline, from task definition through evals, pilot, power analysis, running the comparison, and result analysis](https://raw.githubusercontent.com/Nebulock-Inc/llm-workbench/main/docs/visuals/architecture-overview.png)
 
 Read on to learn how to use it for all these steps.
 
@@ -95,14 +95,14 @@ llm-workbench analyze runs/example --reference ollama/llama3.1   # needs the `an
 From here, replace the starter with your own: write your dataset (or build one with
 `llm-workbench dataset`), create an eval with `llm-workbench evals new`, and — if your task needs more
 than filling a template — a custom `--task`. The repo's
-[`examples/`](examples/) has custom-task templates: [`examples/my_task.py`](examples/my_task.py)
-(minimal) and [`examples/org_scoped_task.py`](examples/org_scoped_task.py) (injects per-record
+[`examples/`](https://github.com/Nebulock-Inc/llm-workbench/tree/main/examples/) has custom-task templates: [`examples/my_task.py`](https://github.com/Nebulock-Inc/llm-workbench/blob/main/examples/my_task.py)
+(minimal) and [`examples/org_scoped_task.py`](https://github.com/Nebulock-Inc/llm-workbench/blob/main/examples/org_scoped_task.py) (injects per-record
 context and exposes derived values to the eval via `aux`).
 
 A built-in task, `--task llm_workbench.tasks:ReplayTask`, scores an answer already stored in the
 record instead of calling the model under test — for calibrating the judges, regression-testing
 a rubric or judge-model change, or re-scoring a past run. See
-[Replaying stored outputs](docs/complex-prompts-and-custom-tasks.md#replaying-stored-outputs-judge-calibration--re-scoring).
+[Replaying stored outputs](https://github.com/Nebulock-Inc/llm-workbench/blob/main/docs/complex-prompts-and-custom-tasks.md#replaying-stored-outputs-judge-calibration--re-scoring).
 
 ## Guided workflow with Claude Code skills
 
@@ -177,7 +177,7 @@ class MyTask:
 
 Point `run compare` at it with `--task my_task:MyTask` (the module just needs to be importable from your working directory — `--task` and `--prompt-template` are mutually exclusive). The `aux` dict is how a task surfaces derived values — retrieved context, generated queries, a resolved org — so your eval rubric prompts can reference them as `{placeholders}` exactly like `{input}` and `{output}`.
 
-Two runnable examples ship in the repo: [`examples/my_task.py`](examples/my_task.py) (minimal) and [`examples/org_scoped_task.py`](examples/org_scoped_task.py) (injects scoping and exposes `aux`). For the full contract — what `run` receives, everything `TaskOutput` can carry, how `aux` reaches your evals, and multi-step pipelines — see [Complex Prompts and Custom Tasks](docs/complex-prompts-and-custom-tasks.md). A built-in `ReplayTask` scores a pre-existing answer instead of calling the model under test (the judge model still runs), for judge calibration and re-scoring (see the [Quickstart](#quickstart-scaffold-a-starter-and-run-it) note).
+Two runnable examples ship in the repo: [`examples/my_task.py`](https://github.com/Nebulock-Inc/llm-workbench/blob/main/examples/my_task.py) (minimal) and [`examples/org_scoped_task.py`](https://github.com/Nebulock-Inc/llm-workbench/blob/main/examples/org_scoped_task.py) (injects scoping and exposes `aux`). For the full contract — what `run` receives, everything `TaskOutput` can carry, how `aux` reaches your evals, and multi-step pipelines — see [Complex Prompts and Custom Tasks](https://github.com/Nebulock-Inc/llm-workbench/blob/main/docs/complex-prompts-and-custom-tasks.md). A built-in `ReplayTask` scores a pre-existing answer instead of calling the model under test (the judge model still runs), for judge calibration and re-scoring (see the [Quickstart](#quickstart-scaffold-a-starter-and-run-it) note).
 
 ## Eval Creation
 
@@ -207,7 +207,7 @@ llm-workbench evals validate             # check every eval in evals_kit/ parses
 - **Programmatic checks** — deterministic, no model needed: `exact_match`, `contains`, `regex`, `json_schema`, `numeric_tolerance`.
 - **Operational** — `latency` thresholds read from each call's metadata.
 
-For the full `eval.yaml` key list, how the judge prompt is filled and scored, and each scorer's parameters, see the [Eval Reference](docs/eval-reference.md). For guidance on *what* evals to create and how to design good rubrics, see the FAQ.
+For the full `eval.yaml` key list, how the judge prompt is filled and scored, and each scorer's parameters, see the [Eval Reference](https://github.com/Nebulock-Inc/llm-workbench/blob/main/docs/eval-reference.md). For guidance on *what* evals to create and how to design good rubrics, see the FAQ. Using a reasoning model as judge? Set `judge_max_tokens` in `eval.yaml` so its reasoning doesn't eat the answer.
 
 ## Pilot Study
 
@@ -300,7 +300,7 @@ llm-workbench run compare \
 | Option | Required | Default | What it does |
 |---|---|---|---|
 | `--dataset FILE` | **yes** | — | JSONL test set; one record per line. `input` is filled into the prompt template; other fields are available to custom tasks and eval `{variables}`. |
-| `--task module:Class` | one of `--task`/`--prompt-template` | — | Custom task (`run(record, client) -> TaskOutput`) for multi-step pipelines, scoping, or retrieval. Imported from the current directory (e.g. `examples.my_task:MyTask`). See [Complex Prompts and Custom Tasks](docs/complex-prompts-and-custom-tasks.md). |
+| `--task module:Class` | one of `--task`/`--prompt-template` | — | Custom task (`run(record, client) -> TaskOutput`) for multi-step pipelines, scoping, or retrieval. Imported from the current directory (e.g. `examples.my_task:MyTask`). See [Complex Prompts and Custom Tasks](https://github.com/Nebulock-Inc/llm-workbench/blob/main/docs/complex-prompts-and-custom-tasks.md). |
 | `--prompt-template FILE` | one of `--task`/`--prompt-template` | — | Template file for the default one-prompt-per-row task; contains `{input}` and any other dataset fields. Mutually exclusive with `--task`. |
 | `--model provider/id` | **yes** (≥1) | — | A candidate model to test. Repeat the flag for each model (`--model a --model b`). See [Connecting Your LLMs](#connecting-your-llms) for id formats. |
 | `--models a,b,c` | — | — | Comma-separated model ids, as an alternative or supplement to repeated `--model`. |
@@ -316,7 +316,7 @@ Notes:
 - The sweep is **model × record**; every model answers every prompt and each eval scores each pair, which is what makes the [result analysis](#result-analysis) a paired design.
 - Resume keys on the record's `id` field (or a generated hash if absent) — give records stable `id`s so resume and analysis line up across runs.
 
-**Prompts with several inputs, org/tenant scoping, retrieval, or a multi-step pipeline?** Multi-variable templates work out of the box, and anything needing extra steps is a custom `--task` — see [Complex Prompts and Custom Tasks](docs/complex-prompts-and-custom-tasks.md).
+**Prompts with several inputs, org/tenant scoping, retrieval, or a multi-step pipeline?** Multi-variable templates work out of the box, and anything needing extra steps is a custom `--task` — see [Complex Prompts and Custom Tasks](https://github.com/Nebulock-Inc/llm-workbench/blob/main/docs/complex-prompts-and-custom-tasks.md).
 
 ### Connecting Your LLMs
 
@@ -327,10 +327,10 @@ Every model is referenced by a single id string, `provider/model`. The prefix se
 | `ollama/` | local Ollama | `ollama/llama3.1` | — |
 | `openai/` | any OpenAI-compatible endpoint (OpenAI, OpenRouter, Together, vLLM, LM Studio, Azure) | `openai/gpt-4o-mini` | `openai` |
 | `anthropic/` | native Anthropic API | `anthropic/claude-sonnet-4-5` | `anthropic` |
-| `bedrock/` | AWS Bedrock (Claude / Llama / Mistral) | `bedrock/anthropic.claude-3-5-sonnet-20240620-v1:0` | — |
+| `bedrock/` | AWS Bedrock (Claude / Llama / Mistral / Amazon Nova & Ergo) | `bedrock/anthropic.claude-3-5-sonnet-20240620-v1:0`, `bedrock/us.amazon.nova-pro-v1:0` | — |
 | `bedrock-mantle/` | Bedrock Mantle OpenAI-Responses (e.g. Gemma) | `bedrock-mantle/google.gemma-4-31b` | `openai` |
 
-**Per-provider request-field support.** A `GenerationRequest` carries `system`, `temperature`, and `stop`; `max_tokens` is honored everywhere. Most providers honor all three, with one exception:
+**Per-provider request-field support.** A `GenerationRequest` carries `system`, `temperature`, and `stop`; `max_tokens` is honored everywhere. Most providers honor all three, with two exceptions:
 
 | Prefix | `system` | `temperature` | `stop` |
 |---|---|---|---|
@@ -338,9 +338,10 @@ Every model is referenced by a single id string, `provider/model`. The prefix se
 | `openai/` | ✅ | ✅ | ✅ |
 | `anthropic/` | ✅ | ✅ | ✅ |
 | `bedrock/` (Claude / Llama / Mistral) | ✅ | ✅ | ✅ |
+| `bedrock/` (Amazon) | ✅ | model-dependent | model-dependent |
 | `bedrock-mantle/` | ✅ (→ `instructions`) | ✅ | ❌ — the OpenAI-Responses API has no stop-sequence parameter |
 
-Setting `stop` on a `bedrock-mantle/` model has no effect and emits a warning. (`mock/` is a test stub that echoes the prompt and ignores generation parameters.)
+Setting `stop` on a `bedrock-mantle/` model has no effect and emits a warning. Some Amazon Bedrock models (e.g. `amazon.ergo`) reject `temperature` and/or `stop`; the client drops a field the model rejects, retries, and omits it for the rest of the run. (`mock/` is a test stub that echoes the prompt and ignores generation parameters.)
 
 Credentials and endpoints come from the environment (a local `.env` is loaded automatically):
 
@@ -348,6 +349,8 @@ Credentials and endpoints come from the environment (a local `.env` is loaded au
 - **OpenAI-compatible**: `OPENAI_API_KEY`, and `OPENAI_BASE_URL` to point at a non-OpenAI endpoint.
 - **Anthropic**: `ANTHROPIC_API_KEY`.
 - **Bedrock / Mantle**: `AWS_PROFILE`, `AWS_REGION` (Mantle is SigV4-signed with your profile — no separate key).
+
+**Reasoning models on Bedrock** (e.g. `amazon.ergo`) spend part of their output-token budget on hidden reasoning, and only the final answer text is recorded. If you use one as the judge, raise `judge_max_tokens` in `eval.yaml` (default 1024) or its scores may come back truncated — see the [Eval Reference](https://github.com/Nebulock-Inc/llm-workbench/blob/main/docs/eval-reference.md).
 
 Check providers and test connectivity:
 
@@ -413,16 +416,16 @@ The CSV covers only tasks that produced a usable output — task-level failures 
 llm-workbench analyze runs/experiment-1 --reference anthropic/claude-sonnet-4-5
 ```
 
-![Analysis report, first two tables](docs/visuals/report_top.png)
+![Analysis report, first two tables](https://raw.githubusercontent.com/Nebulock-Inc/llm-workbench/main/docs/visuals/report_top.png)
 
 
 It first reports **reliability** — each model's task-completion rate (fraction of prompts that produced a usable answer, computed from every recorded row including failures). This matters because the quality stats below are complete-case: they only cover prompts a model actually answered, so a model that fails often can still post strong quality scores. Read reliability and quality together.
 
-![Quality tables part 1](docs/visuals/report_middle.png)
+![Quality tables part 1](https://raw.githubusercontent.com/Nebulock-Inc/llm-workbench/main/docs/visuals/report_middle.png)
 
 It then shows an overall means table per model and a mean-score table for each individual metric. 
 
-![Means table and mixed effects summary](docs/visuals/report_middle2.png)
+![Means table and mixed effects summary](https://raw.githubusercontent.com/Nebulock-Inc/llm-workbench/main/docs/visuals/report_middle2.png)
 
 The full statistical battery runs on a single **quality composite** (the aggregate across quality metrics) — one family of tests on the aggregate, rather than per-metric, to keep the multiple-comparisons story clean. If you want to drill into a single metric, filter with `--eval` / `--scorer` and re-run. On the composite it reports where appropriate:
 
@@ -432,10 +435,10 @@ The full statistical battery runs on a single **quality composite** (the aggrega
 - **TOST equivalence**: whether two models are *statistically the same* within a margin (`--margin`) — something significance tests can't tell you.
 
 
-![Analysis mixed effects model, terminal view](docs/visuals/terminal_mlm.png)
+![Analysis mixed effects model, terminal view](https://raw.githubusercontent.com/Nebulock-Inc/llm-workbench/main/docs/visuals/terminal_mlm.png)
 
 
-![Additional statistical battery results](docs/visuals/report_end.png)
+![Additional statistical battery results](https://raw.githubusercontent.com/Nebulock-Inc/llm-workbench/main/docs/visuals/report_end.png)
 
 
 It prints rich tables with plain-language interpretation and writes `analysis.json`, `analysis.md`, and comparison plots (`--out-dir`, default: alongside RESULTS; `--no-plots` to skip the figures).
@@ -464,7 +467,7 @@ Before you trust the LLM judge's scores, check that they match your own. `llm-wo
 ```bash
 llm-workbench calibrate runs/experiment-1
 ```
-![Calibration UI](docs/visuals/calibration_tui.png)
+![Calibration UI](https://raw.githubusercontent.com/Nebulock-Inc/llm-workbench/main/docs/visuals/calibration_tui.png)
 
 
 
