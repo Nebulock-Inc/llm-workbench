@@ -41,6 +41,23 @@ def test_judge_parses_score_and_label():
     assert "great" in result.reasoning
 
 
+def test_judge_sends_spec_max_tokens():
+    class Recording:
+        model_id = "rec"
+
+        def __init__(self):
+            self.requests = []
+
+        def generate(self, req):
+            self.requests.append(req)
+            return Response(text="SCORE: 5\nREASONING: ok", model_id=self.model_id)
+
+    for spec, expected in ((_spec(), 1024), (_spec(judge_max_tokens=8192), 8192)):
+        judge = Recording()
+        LLMJudgeScorer(spec).score(_ctx(judge=judge))
+        assert judge.requests[0].max_tokens == expected
+
+
 def test_judge_snaps_to_nearest_allowed_score():
     # 4 is not a valid rubric score (allowed: 5, 3, 1) -> snaps to nearest.
     result = LLMJudgeScorer(_spec()).score(_ctx(judge=_canned("SCORE: 4")))

@@ -7,7 +7,7 @@ Every model in llm-workbench is one string: `provider/model`. The prefix picks t
 | `ollama/` | local Ollama | `ollama/llama3.1` | — (base install) |
 | `openai/` | any OpenAI-compatible endpoint (OpenAI, OpenRouter, Together, vLLM, LM Studio, Azure) | `openai/gpt-4o-mini` | `openai` |
 | `anthropic/` | native Anthropic API | `anthropic/claude-sonnet-4-5` | `anthropic` |
-| `bedrock/` | AWS Bedrock (Claude / Llama / Mistral) | `bedrock/anthropic.claude-3-5-sonnet-20240620-v1:0` | — (base install) |
+| `bedrock/` | AWS Bedrock (Claude / Llama / Mistral / Amazon Nova & Ergo) | `bedrock/anthropic.claude-3-5-sonnet-20240620-v1:0`, `bedrock/us.amazon.nova-pro-v1:0` | — (base install) |
 | `bedrock-mantle/` | Bedrock Mantle OpenAI-Responses (e.g. Gemma) | `bedrock-mantle/google.gemma-4-31b` | `openai` |
 | `mock/` | test stub that echoes the prompt; ignores params; no credentials | `mock/echo` | — |
 
@@ -41,9 +41,17 @@ A `mock/echo` run needs no credentials at all — use it to prove the pipeline r
 ## Per-provider request-field support
 
 `GenerationRequest` carries `system`, `temperature`, `stop`; `max_tokens` is honored
-everywhere. All providers honor all three **except** `bedrock-mantle/`, whose OpenAI-Responses
-API has no stop-sequence parameter — setting `stop` there is ignored and warns. (`system` maps
-to `instructions` on Mantle.)
+everywhere. All providers honor all three, with two exceptions:
+
+- `bedrock-mantle/`: the OpenAI-Responses API has no stop-sequence parameter — setting `stop`
+  there is ignored and warns. (`system` maps to `instructions` on Mantle.)
+- `bedrock/` Amazon models: support is model-dependent. Some (e.g. `amazon.ergo`) reject
+  `temperature` and/or `stop`; the client drops a rejected field, retries, and omits it for
+  the rest of the run, without a warning.
+
+Reasoning models on Bedrock (e.g. `amazon.ergo`) spend part of the output-token budget on
+hidden reasoning. When one is the judge, raise `judge_max_tokens` in `eval.yaml` (default
+1024) or its replies can come back truncated.
 
 ## Verify connectivity
 

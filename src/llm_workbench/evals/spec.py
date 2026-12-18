@@ -19,7 +19,7 @@ from llm_workbench.evals.template import find_variables
 KNOWN_KEYS = {
     "name", "description", "labels", "prompt", "prompt_file",
     "direction", "use_structured_output", "scorers", "ground_truth",
-    "requires_aux", "weight",
+    "requires_aux", "weight", "judge_max_tokens",
 }
 
 
@@ -79,6 +79,9 @@ class EvalSpec(BaseModel):
     weight: float = 1.0                                     # relative influence in the analysis composite
                                                             # (and thus the mixed model). A weight-3 eval
                                                             # counts 3x a weight-1 eval. Must be > 0.
+    judge_max_tokens: int = 1024                            # output cap for the judge call; reasoning
+                                                            # models spend part of it thinking, so
+                                                            # they need more than the default
     variables: tuple[str, ...] = ()                         # {placeholders} in the prompt
     source_dir: Path | None = None
 
@@ -212,6 +215,10 @@ def load_spec(path: str | Path) -> EvalSpec:
     if weight_raw <= 0:
         raise EvalSpecError(f"{path}: 'weight' must be > 0, got {weight_raw!r}.")
 
+    judge_max_tokens = raw.get("judge_max_tokens", 1024)
+    if isinstance(judge_max_tokens, bool) or not isinstance(judge_max_tokens, int) or judge_max_tokens <= 0:
+        raise EvalSpecError(f"{path}: 'judge_max_tokens' must be a positive integer, got {judge_max_tokens!r}.")
+
     try:
         return EvalSpec(
             name=str(raw["name"]),
@@ -224,6 +231,7 @@ def load_spec(path: str | Path) -> EvalSpec:
             ground_truth=ground_truth,
             requires_aux=requires_aux,
             weight=float(weight_raw),
+            judge_max_tokens=judge_max_tokens,
             variables=find_variables(prompt),
             source_dir=path.parent,
         )

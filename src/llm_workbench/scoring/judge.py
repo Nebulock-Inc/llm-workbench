@@ -115,7 +115,7 @@ class LLMJudgeScorer:
 
         if ctx.judge_client is None:
             return ScoreResult(scorer=self.name, score=0.0, error="no judge_client provided")
-        resp = ctx.judge_client.generate(GenerationRequest(prompt=self._judge_prompt(ctx), max_tokens=1024, temperature=0.0))
+        resp = ctx.judge_client.generate(GenerationRequest(prompt=self._judge_prompt(ctx), max_tokens=self.spec.judge_max_tokens, temperature=0.0))
         if resp.error:
             return ScoreResult(scorer=self.name, score=0.0, error=f"judge error: {resp.error}", raw_response=resp.text)
         score, reasoning = self._parse(resp.text or "")

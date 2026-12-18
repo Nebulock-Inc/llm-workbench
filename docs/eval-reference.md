@@ -19,6 +19,7 @@ define a judge (`labels` + a prompt) and/or a non-empty `scorers` list.
 | `prompt_file` | path | `prompt.md` | File holding the judge prompt template (relative to the eval folder). If neither `prompt` nor `prompt_file` is set, a sibling `prompt.md` is used when present. |
 | `direction` | `MAXIMIZE`/`MINIMIZE`/`NONE` | `MAXIMIZE` | Whether higher scores are better — used by the analysis. |
 | `weight` | float `> 0` | `1.0` | Relative influence of this eval in the analysis composite (see below). A weight-3 eval counts 3× a weight-1 eval; the default leaves all evals equal. |
+| `judge_max_tokens` | int `> 0` | `1024` | Output-token cap for the judge call. Raise it for reasoning judge models (e.g. `amazon.ergo`), which spend part of the cap on hidden reasoning and otherwise come back truncated. |
 | `use_structured_output` | bool | `false` | Reserved flag for structured-output judging; the default judge parses `SCORE:`/`REASONING:` text. |
 | `scorers` | list | `[]` | Programmatic / operational scorers (see below). Each entry: `type`, optional `expected_field`, optional `params`. |
 

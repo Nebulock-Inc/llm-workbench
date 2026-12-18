@@ -133,6 +133,19 @@ def test_bad_weight_rejected(tmp_path, value):
         load_spec(d)
 
 
+def test_judge_max_tokens_default_and_parsed(tmp_path):
+    base = "name: Q\nlabels:\n  a: 1\nprompt: 'x {input}'\n"
+    assert load_spec(_make(tmp_path / "d", base)).judge_max_tokens == 1024
+    assert load_spec(_make(tmp_path / "s", base + "judge_max_tokens: 8192\n")).judge_max_tokens == 8192
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "true", "1.5", "abc"])
+def test_bad_judge_max_tokens_rejected(tmp_path, value):
+    d = _make(tmp_path / "e", f"name: Q\njudge_max_tokens: {value}\nlabels:\n  a: 1\nprompt: 'x {{input}}'\n")
+    with pytest.raises(EvalSpecError, match="judge_max_tokens"):
+        load_spec(d)
+
+
 def test_weight_roundtrips_and_default_omitted(tmp_path):
     weighted = write_spec(dest_dir=tmp_path / "w", name="W", description="",
                           labels={"g": 1}, prompt="p {input}", weight=3.0)

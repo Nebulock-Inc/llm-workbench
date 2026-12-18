@@ -1,6 +1,7 @@
-"""AWS Bedrock via boto3. Anthropic uses the Messages API (invoke_model); Meta Llama
-and Mistral use the Converse API, which normalizes system prompts, stop sequences, and
-the stop reason across models (and handles each model's chat templating internally).
+"""AWS Bedrock via boto3. Anthropic uses the Messages API (invoke_model); Meta Llama,
+Mistral and Amazon models use the Converse API, which normalizes system prompts, stop
+sequences, and the stop reason across models (and handles each model's chat templating
+internally).
 """
 
 from __future__ import annotations
@@ -18,12 +19,18 @@ if TYPE_CHECKING:
     from llm_workbench.config import AWSConfig, LabConfig
 
 
+_OPTIONAL_CONVERSE_FIELDS = ("stopSequences", "temperature")
+
+
 class BedrockClient(BaseClient):
     def __init__(self, model_id: str, native: str, aws: "AWSConfig", default_max_tokens: int) -> None:
         super().__init__(model_id)
         self.native = native
         self.max_tokens = default_max_tokens
         self.kind = self._provider_kind(native)
+        # Converse inference fields this model rejects (e.g. amazon.ergo rejects stopSequences
+        # and temperature); learned on first rejection so later calls skip the failed attempt.
+        self.unsupported_fields: set[str] = set()
         session = boto3.Session(profile_name=aws.profile) if aws.profile else boto3.Session()
         self.client = session.client("bedrock-runtime", region_name=aws.region)
 
@@ -40,15 +47,17 @@ class BedrockClient(BaseClient):
             return "meta"
         if "mistral" in n:
             return "mistral"
+        if "amazon" in n:
+            return "amazon"
         raise ValueError(
             f"Unsupported Bedrock model family: {native!r}. "
-            "Supported families: anthropic/claude, meta/llama, mistral."
+            "Supported families: anthropic/claude, meta/llama, mistral, amazon."
         )
 
     def _raw_generate(self, request: GenerationRequest) -> tuple[str, Usage, dict[str, Any] | None]:
         if self.kind == "anthropic":
             return self._anthropic(request)
-        return self._converse(request)  # meta + mistral
+        return self._converse(request)  # meta, mistral, amazon
 
     def _anthropic(self, request: GenerationRequest) -> tuple[str, Usage, dict[str, Any] | None]:
         body: dict[str, Any] = {
@@ -88,13 +97,16 @@ class BedrockClient(BaseClient):
         return text, usage, data
 
     def _converse(self, request: GenerationRequest) -> tuple[str, Usage, dict[str, Any] | None]:
-        """Meta Llama and Mistral via the Converse API — one shape for system, stop, and
-        stop reason. Converse applies each model's chat template, so we pass the raw text."""
+        """Meta Llama, Mistral and Amazon models via the Converse API — one shape for system,
+        stop, and stop reason. Converse applies each model's chat template, so we pass the raw
+        text."""
         inference: dict[str, Any] = {"maxTokens": request.max_tokens or self.max_tokens}
         if request.temperature is not None:
             inference["temperature"] = request.temperature
         if request.stop:
             inference["stopSequences"] = request.stop
+        for name in self.unsupported_fields:
+            inference.pop(name, None)
         kwargs: dict[str, Any] = {
             "modelId": self.native,
             "messages": [{"role": "user", "content": [{"text": request.prompt}]}],
@@ -103,9 +115,23 @@ class BedrockClient(BaseClient):
         if request.system:
             kwargs["system"] = [{"text": request.system}]
 
-        resp = self.client.converse(**kwargs)
+        # e.g. amazon.ergo: "This model doesn't support the temperature field". Both fields are
+        # best-effort tuning, so drop what the model rejects and retry rather than fail.
+        while True:
+            try:
+                resp = self.client.converse(**kwargs)
+                break
+            except Exception as exc:
+                rejected = next((f for f in _OPTIONAL_CONVERSE_FIELDS
+                                 if f in inference and f"support the {f} field" in str(exc)), None)
+                if rejected is None:
+                    raise
+                self.unsupported_fields.add(rejected)
+                inference.pop(rejected)
+        # content is a list of typed blocks; reasoning models put a `reasoningContent` block
+        # before the answer, and an answer can span several text blocks, so join them all.
         blocks = resp.get("output", {}).get("message", {}).get("content", [])
-        text = blocks[0].get("text", "") if blocks else ""
+        text = "".join(b["text"] for b in blocks if "text" in b)
         u = resp.get("usage", {})
         usage = Usage(
             input_tokens=u.get("inputTokens"),
@@ -116,7 +142,7 @@ class BedrockClient(BaseClient):
 
     def _annotate(self, response: Response) -> Response:
         # Flag output cut off at the token cap. invoke_model (anthropic) reports
-        # `stop_reason`, Converse (meta/mistral) reports `stopReason`; both use "max_tokens".
+        # `stop_reason`, Converse (meta/mistral/amazon) reports `stopReason`; both use "max_tokens".
         if response.error or response.text:
             return response
         raw = response.raw or {}

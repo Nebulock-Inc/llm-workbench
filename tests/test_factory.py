@@ -91,6 +91,96 @@ def test_bedrock_flags_truncation_across_apis():
     assert client._annotate(Response(text="", model_id="x", raw={"stopReason": "end_turn"})).error is None
 
 
+class _StubConverse:
+    """Records converse() calls; returns `content` blocks, or raises `reject` for calls
+    that send stopSequences."""
+
+    def __init__(self, content, reject=None):
+        self.content, self.reject, self.calls = content, reject, []
+
+    def converse(self, **kwargs):
+        import copy
+
+        self.calls.append(copy.deepcopy(kwargs))  # the client mutates its kwargs on retry
+        if self.reject and "stopSequences" in kwargs["inferenceConfig"]:
+            raise self.reject
+        return {"output": {"message": {"content": self.content}}, "stopReason": "end_turn",
+                "usage": {"inputTokens": 3, "outputTokens": 4, "totalTokens": 7}}
+
+
+def _converse_client(native, stub):
+    from llm_workbench.config import LabConfig
+    from llm_workbench.models.bedrock import BedrockClient
+
+    client = BedrockClient.from_config(model_id=f"bedrock/{native}", native=native, config=LabConfig())
+    client.client = stub
+    return client
+
+
+def test_bedrock_routes_amazon_models_to_converse():
+    import pytest
+
+    from llm_workbench.config import LabConfig
+    from llm_workbench.models.bedrock import BedrockClient
+
+    assert BedrockClient._provider_kind("us.amazon.ergo-1.0") == "amazon"
+    assert BedrockClient._provider_kind("us.amazon.nova-pro-v1:0") == "amazon"
+    with pytest.raises(ValueError, match="amazon"):
+        BedrockClient.from_config(model_id="bedrock/acme.x", native="acme.x", config=LabConfig())
+
+
+def test_bedrock_converse_skips_reasoning_and_joins_text_blocks():
+    from llm_workbench.object_types import GenerationRequest
+
+    stub = _StubConverse([{"reasoningContent": {"redactedContent": b"rsn_..."}},
+                          {"text": "39"}, {"text": "1"}])
+    text, usage, _ = _converse_client("us.amazon.ergo-1.0", stub)._converse(GenerationRequest(prompt="17*23?"))
+    assert text == "391"
+    assert (usage.input_tokens, usage.output_tokens, usage.total_tokens) == (3, 4, 7)
+
+
+def test_bedrock_converse_drops_fields_the_model_rejects():
+    from llm_workbench.object_types import GenerationRequest
+
+    class Ergo(_StubConverse):
+        def converse(self, **kwargs):
+            inf = kwargs["inferenceConfig"]
+            for field in ("stopSequences", "temperature"):
+                if field in inf:
+                    import copy
+                    self.calls.append(copy.deepcopy(kwargs))
+                    raise Exception(f"ValidationException: This model doesn't support the {field} field.")
+            return super().converse(**kwargs)
+
+    stub = Ergo([{"text": "ok"}])
+    client = _converse_client("us.amazon.ergo-1.0", stub)
+    req = GenerationRequest(prompt="p", stop=["<x"], temperature=0.0)
+
+    assert client._converse(req)[0] == "ok"
+    sent = [sorted(k for k in c["inferenceConfig"] if k != "maxTokens") for c in stub.calls]
+    assert sent == [["stopSequences", "temperature"], ["temperature"], []]
+    assert client.unsupported_fields == {"stopSequences", "temperature"}
+    # remembered: later calls don't pay for the rejected attempts again
+    client._converse(req)
+    assert len(stub.calls) == 4 and set(stub.calls[3]["inferenceConfig"]) == {"maxTokens"}
+
+
+def test_bedrock_converse_keeps_stop_and_reraises_other_errors():
+    import pytest
+
+    from llm_workbench.object_types import GenerationRequest
+
+    stub = _StubConverse([{"text": "ok"}])
+    client = _converse_client("meta.llama3-x", stub)
+    client._converse(GenerationRequest(prompt="p", stop=["<x"]))
+    assert stub.calls[0]["inferenceConfig"]["stopSequences"] == ["<x"]
+
+    failing = _StubConverse([], reject=Exception("ThrottlingException: slow down"))
+    with pytest.raises(Exception, match="Throttling"):
+        _converse_client("meta.llama3-x", failing)._converse(GenerationRequest(prompt="p", stop=["<x"]))
+    assert len(failing.calls) == 1
+
+
 def test_mantle_forwards_system_and_temperature_but_not_stop():
     import pytest
 
